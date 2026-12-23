@@ -3,271 +3,531 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Short URL Analytics</title>
+  <title>Short URL — Fast, Minimal Link Shortener</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
     :root {
-      --bg: #f5f5f7;
-      --card: #ffffff;
-      --text: #1d1d1f;
-      --sub: #6e6e73;
-      --blue: #0071e3;
-      --blue-hover: #0077ed;
-      --border: #e5e5ea;
+      --bg: #050507;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-hover: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --text-muted: #8e8e98;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --green: #30d158;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", sans-serif;
-      background: var(--bg);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      background-color: var(--bg);
       color: var(--text);
-      padding: 48px 20px;
-      line-height: 1.5;
+      min-height: 100vh;
+      padding: 56px 20px 80px;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 은은한 오로라 배경 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 520px;
+      background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.22), rgba(139, 92, 246, 0.12) 40%, transparent 72%);
+      filter: blur(60px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* 미세한 그리드 패턴 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at top, black 20%, transparent 75%);
+      -webkit-mask-image: radial-gradient(ellipse at top, black 20%, transparent 75%);
+      z-index: -1;
+      pointer-events: none;
     }
 
     .container {
-      max-width: 760px;
+      max-width: 720px;
       margin: 0 auto;
     }
 
+    /* 헤더 */
     header {
       text-align: center;
-      margin-bottom: 36px;
+      margin-bottom: 40px;
     }
 
-    header h1 {
-      font-size: 32px;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-size: 46px;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
+      letter-spacing: -0.035em;
+      background: linear-gradient(180deg, #ffffff 30%, #9ca3af 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
     }
 
-    header p {
-      color: var(--sub);
+    .subtitle {
       font-size: 15px;
+      color: var(--text-muted);
+      letter-spacing: -0.01em;
     }
 
+    /* 글래스 카드 */
     .card {
-      background: var(--card);
-      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
       padding: 24px;
-      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
-      margin-bottom: 24px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      margin-bottom: 20px;
     }
 
+    /* 입력 폼 */
     .input-group {
       display: flex;
       gap: 10px;
     }
 
+    input[type="url"],
     input[type="text"] {
       flex: 1;
-      padding: 14px 16px;
-      border-radius: 12px;
+      height: 50px;
+      padding: 0 16px;
+      border-radius: 13px;
       border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.42);
+      color: var(--text);
       font-size: 15px;
+      font-family: inherit;
       outline: none;
-      transition: border-color 0.2s;
+      transition: all 0.2s ease;
     }
 
-    input[type="text"]:focus {
-      border-color: var(--blue);
+    input::placeholder {
+      color: #63636e;
     }
 
-    button {
-      background: var(--blue);
-      color: #fff;
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-primary {
+      height: 50px;
+      padding: 0 24px;
+      border-radius: 13px;
       border: none;
-      border-radius: 12px;
-      padding: 0 22px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #fff;
       font-size: 15px;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
-      transition: background 0.2s;
       white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+      transition: all 0.2s ease;
     }
 
-    button:hover {
-      background: var(--blue-hover);
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px rgba(59, 130, 246, 0.42);
+      filter: brightness(1.08);
     }
 
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 결과 박스 */
     .result-box {
       display: none;
       margin-top: 16px;
       padding: 14px 16px;
-      background: #f5f5f7;
-      border-radius: 12px;
-      justify-content: space-between;
+      border-radius: 13px;
+      background: rgba(48, 209, 88, 0.08);
+      border: 1px solid rgba(48, 209, 88, 0.25);
       align-items: center;
-      font-size: 14px;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 0.25s ease;
     }
 
-    .result-box a {
-      color: var(--blue);
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .stats-header {
+    .result-box.show {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
     }
 
-    .stats-header h2 {
-      font-size: 18px;
+    .result-link {
+      color: #5eead4;
       font-weight: 600;
-    }
-
-    .refresh-btn {
-      background: transparent;
-      color: var(--blue);
-      padding: 6px 12px;
       font-size: 14px;
-      font-weight: 500;
+      text-decoration: none;
+      word-break: break-all;
     }
 
-    .refresh-btn:hover {
-      background: rgba(0, 113, 227, 0.08);
+    .result-link:hover {
+      text-decoration: underline;
+    }
+
+    .btn-copy {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn-copy:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* 통계 헤더 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-refresh {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-refresh:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    /* 테이블 */
+    .table-wrap {
+      overflow-x: auto;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 14px;
+      text-align: left;
     }
 
     th {
-      text-align: left;
-      color: var(--sub);
+      font-size: 12px;
       font-weight: 500;
-      padding: 10px 8px;
+      color: var(--text-muted);
+      padding: 0 8px 12px;
       border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
 
     td {
       padding: 14px 8px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 14px;
       vertical-align: middle;
     }
 
-    tr:last-child td { border-bottom: none; }
-
-    .short-link {
-      color: var(--blue);
-      text-decoration: none;
-      font-weight: 600;
+    tr:last-child td {
+      border-bottom: none;
     }
 
-    .orig-url {
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .code-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      color: #93c5fd;
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .code-pill:hover {
+      background: rgba(59, 130, 246, 0.24);
+    }
+
+    .origin-url {
+      color: #c7c7d1;
       max-width: 340px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: var(--sub);
+      display: block;
     }
 
-    .badge {
-      display: inline-block;
-      background: #e8f2ff;
-      color: var(--blue);
+    .clicks-num {
       font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* 하단 푸터 */
+    footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 12px;
+      color: #5e5e68;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 모바일 완벽 대응 */
+    @media (max-width: 600px) {
+      body {
+        padding: 36px 16px 60px;
+      }
+
+      h1 {
+        font-size: 36px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 18px;
+      }
+
+      .input-group {
+        flex-direction: column;
+      }
+
+      .btn-primary {
+        width: 100%;
+      }
+
+      .origin-url {
+        max-width: 150px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Live · Base62 · In-Memory Cache
+      </div>
       <h1>Short URL</h1>
-      <p>Base62 인코딩 · 인메모리 캐싱 · 비동기 클릭 분석 대시보드</p>
+      <p class="subtitle">초고속 리다이렉트와 비동기 클릭 분석을 제공하는 미니멀 링크 단축기</p>
     </header>
 
-    <div class="card">
-      <div class="input-group">
-        <input id="urlInput" type="text" placeholder="단축할 긴 주소를 입력하세요 (예: https://www.apple.com)" />
-        <button onclick="shorten()">단축하기</button>
-      </div>
-      <div id="resultBox" class="result-box">
-        <span>생성 완료: <a id="shortLinkResult" href="#" target="_blank"></a></span>
-        <button class="refresh-btn" onclick="copyShortUrl()">복사</button>
-      </div>
-    </div>
+    <section class="card">
+      <form class="input-group" id="shortenForm">
+        <input
+          type="url"
+          id="urlInput"
+          placeholder="https://example.com"
+          required
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-primary" id="submitBtn">단축하기</button>
+      </form>
 
-    <div class="card">
-      <div class="stats-header">
-        <h2>클릭 분석</h2>
-        <button class="refresh-btn" onclick="loadUrls()">새로고침</button>
+      <div class="result-box" id="resultBox">
+        <a href="#" target="_blank" class="result-link" id="resultLink"></a>
+        <button type="button" class="btn-copy" id="copyBtn">복사</button>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>단축 코드</th>
-            <th>원래 주소</th>
-            <th style="text-align:right;">클릭 수</th>
-          </tr>
-        </thead>
-        <tbody id="urlTableBody"></tbody>
-      </table>
-    </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2 class="section-title">클릭 분석</h2>
+        <button type="button" class="btn-refresh" id="refreshBtn">↻ 새로고침</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>단축 코드</th>
+              <th>원래 주소</th>
+              <th style="text-align: right;">클릭 수</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody">
+            <tr>
+              <td colspan="3" class="empty-state">불러오는 중...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      FastAPI · SQLite · Docker · Deployed on Render
+    </footer>
   </div>
 
   <script>
-    let latestShortUrl = "";
+    const form = document.getElementById("shortenForm");
+    const urlInput = document.getElementById("urlInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultBox = document.getElementById("resultBox");
+    const resultLink = document.getElementById("resultLink");
+    const copyBtn = document.getElementById("copyBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const statsBody = document.getElementById("statsBody");
 
-    async function shorten() {
-      const input = document.getElementById("urlInput");
-      const url = input.value.trim();
-      if (!url) return;
+    async function loadStats() {
+      try {
+        const res = await fetch("/api/urls");
+        const data = await res.json();
 
-      const res = await fetch("/shorten", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
+        if (!data || data.length === 0) {
+          statsBody.innerHTML = '<tr><td colspan="3" class="empty-state">아직 생성된 단축 URL이 없습니다. 위에서 첫 링크를 만들어보세요!</td></tr>';
+          return;
+        }
 
-      if (!res.ok) {
-        alert("단축 URL 생성에 실패했습니다.");
-        return;
+        statsBody.innerHTML = data.map((item) => {
+          const shortCode = item.short_code || item.code || "";
+          const originalUrl = item.original_url || item.url || "";
+          const clicks = item.clicks ?? item.click_count ?? 0;
+          return `
+            <tr>
+              <td><a href="/${shortCode}" target="_blank" class="code-pill">${shortCode}</a></td>
+              <td><span class="origin-url" title="${originalUrl}">${originalUrl}</span></td>
+              <td class="clicks-num">${clicks}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        statsBody.innerHTML = '<tr><td colspan="3" class="empty-state">데이터를 불러오지 못했습니다.</td></tr>';
       }
-
-      const data = await res.json();
-      latestShortUrl = data.short_url;
-
-      const resultBox = document.getElementById("resultBox");
-      const link = document.getElementById("shortLinkResult");
-      link.href = data.short_url;
-      link.textContent = data.short_url;
-      resultBox.style.display = "flex";
-
-      input.value = "";
-      loadUrls();
     }
 
-    function copyShortUrl() {
-      if (!latestShortUrl) return;
-      navigator.clipboard.writeText(latestShortUrl);
-      alert("복사되었습니다!");
-    }
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) return;
 
-    async function loadUrls() {
-      const res = await fetch("/api/urls");
-      const items = await res.json();
-      const tbody = document.getElementById("urlTableBody");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "생성 중...";
 
-      tbody.innerHTML = items.map(item => `
-        <tr>
-          <td><a class="short-link" href="/${item.short_code}" target="_blank">/${item.short_code}</a></td>
-          <td class="orig-url" title="${item.original_url}">${item.original_url}</td>
-          <td style="text-align:right;"><span class="badge">${item.clicks}</span></td>
-        </tr>
-      `).join("");
-    }
+      try {
+        const res = await fetch("/api/shorten", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: rawUrl })
+        });
+        const data = await res.json();
+        const code = data.short_code || data.code || "";
+        const fullShortUrl = data.short_url || `${window.location.origin}/${code}`;
 
-    loadUrls();
+        resultLink.href = fullShortUrl;
+        resultLink.textContent = fullShortUrl;
+        resultBox.classList.add("show");
+        urlInput.value = "";
+        await loadStats();
+      } catch (err) {
+        alert("단축 URL 생성에 실패했습니다.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "단축하기";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(resultLink.textContent);
+      copyBtn.textContent = "복사됨!";
+      setTimeout(() => (copyBtn.textContent = "복사"), 1500);
+    });
+
+    refreshBtn.addEventListener("click", loadStats);
+    loadStats();
   </script>
 </body>
 </html>
