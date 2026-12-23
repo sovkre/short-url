@@ -57,7 +57,7 @@ def serve_dashboard():
     return FileResponse("index.html")
 
 
-@app.post("/shorten")
+@app.post("/api/shorten")
 def shorten_url(body: UrlRequest, request: Request):
     original_url = body.url.strip()
     if not original_url.startswith(("http://", "https://")):
