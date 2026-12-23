@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short URL Analytics</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --sub: #6e6e73;
+      --blue: #0071e3;
+      --blue-hover: #0077ed;
+      --border: #e5e5ea;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 48px 20px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--sub);
+      font-size: 15px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+      margin-bottom: 24px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--blue);
+    }
+
+    button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--blue-hover);
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: #f5f5f7;
+      border-radius: 12px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .result-box a {
+      color: var(--blue);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .stats-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .stats-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .refresh-btn {
+      background: transparent;
+      color: var(--blue);
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .refresh-btn:hover {
+      background: rgba(0, 113, 227, 0.08);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      color: var(--sub);
+      font-weight: 500;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 14px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .short-link {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .orig-url {
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--sub);
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e8f2ff;
+      color: var(--blue);
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Short URL</h1>
+      <p>Base62 인코딩 · 인메모리 캐싱 · 비동기 클릭 분석 대시보드</p>
+    </header>
+
+    <div class="card">
+      <div class="input-group">
+        <input id="urlInput" type="text" placeholder="단축할 긴 주소를 입력하세요 (예: https://www.apple.com)" />
+        <button onclick="shorten()">단축하기</button>
+      </div>
+      <div id="resultBox" class="result-box">
+        <span>생성 완료: <a id="shortLinkResult" href="#" target="_blank"></a></span>
+        <button class="refresh-btn" onclick="copyShortUrl()">복사</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stats-header">
+        <h2>클릭 분석</h2>
+        <button class="refresh-btn" onclick="loadUrls()">새로고침</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>단축 코드</th>
+            <th>원래 주소</th>
+            <th style="text-align:right;">클릭 수</th>
+          </tr>
+        </thead>
+        <tbody id="urlTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let latestShortUrl = "";
+
+    async function shorten() {
+      const input = document.getElementById("urlInput");
+      const url = input.value.trim();
+      if (!url) return;
+
+      const res = await fetch("/shorten", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+
+      if (!res.ok) {
+        alert("단축 URL 생성에 실패했습니다.");
+        return;
+      }
+
+      const data = await res.json();
+      latestShortUrl = data.short_url;
+
+      const resultBox = document.getElementById("resultBox");
+      const link = document.getElementById("shortLinkResult");
+      link.href = data.short_url;
+      link.textContent = data.short_url;
+      resultBox.style.display = "flex";
+
+      input.value = "";
+      loadUrls();
+    }
+
+    function copyShortUrl() {
+      if (!latestShortUrl) return;
+      navigator.clipboard.writeText(latestShortUrl);
+      alert("복사되었습니다!");
+    }
+
+    async function loadUrls() {
+      const res = await fetch("/api/urls");
+      const items = await res.json();
+      const tbody = document.getElementById("urlTableBody");
+
+      tbody.innerHTML = items.map(item => `
+        <tr>
+          <td><a class="short-link" href="/${item.short_code}" target="_blank">/${item.short_code}</a></td>
+          <td class="orig-url" title="${item.original_url}">${item.original_url}</td>
+          <td style="text-align:right;"><span class="badge">${item.clicks}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    loadUrls();
+  </script>
+</body>
+</html>
