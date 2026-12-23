@@ -1,4 +1,6 @@
 # Short URL Service & Click Analytics
+🔗 **Live Demo:** https://sovkre-link.onrender.com
+*(무료 서버 특성상 15분 이상 미사용 시 잠들며, 첫 접속 시 깨어나는 데 약 30~50초가 소요될 수 있습니다.)*
 
 긴 URL을 Base62 기반의 짧은 코드로 변환하고, 인메모리 캐싱과 비동기 클릭 로깅을 적용한 단축 URL 서비스 및 대시보드입니다.
 
