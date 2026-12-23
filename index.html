@@ -140,7 +140,6 @@
       gap: 10px;
     }
 
-    input[type="url"],
     input[type="text"] {
       flex: 1;
       height: 50px;
@@ -408,9 +407,9 @@
     <section class="card">
       <form class="input-group" id="shortenForm">
         <input
-          type="url"
+          type="text"
           id="urlInput"
-          placeholder="https://example.com"
+          placeholder="https://example.com 또는 naver.com"
           required
           autocomplete="off"
         />
@@ -491,8 +490,12 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const rawUrl = urlInput.value.trim();
+      let rawUrl = urlInput.value.trim();
       if (!rawUrl) return;
+
+      if (!/^https?:\/\//i.test(rawUrl)) {
+        rawUrl = "https://" + rawUrl;
+      }
 
       submitBtn.disabled = true;
       submitBtn.textContent = "생성 중...";
